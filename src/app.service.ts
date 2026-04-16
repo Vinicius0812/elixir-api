@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AppService {
-  getHello(): string {
-    return 'Hello World!';
+  getHealth() {
+    return {
+      name: 'elixir-api',
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    };
   }
 }

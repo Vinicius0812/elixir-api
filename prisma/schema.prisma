@@ -1,0 +1,79 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  drinks    Drink[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Drink {
+  id           String            @id @default(cuid())
+  name         String
+  slug         String            @unique
+  description  String?
+  instructions String
+  imageUrl     String?
+  isAlcoholic  Boolean           @default(true)
+  status       DrinkStatus       @default(DRAFT)
+  categoryId   String
+  category     Category          @relation(fields: [categoryId], references: [id])
+  ingredients  DrinkIngredient[]
+  favorites    Favorite[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+model Ingredient {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  drinks      DrinkIngredient[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model DrinkIngredient {
+  id           String     @id @default(cuid())
+  drinkId      String
+  ingredientId String
+  amount       Decimal?
+  unit         String?
+  sortOrder    Int        @default(0)
+  drink        Drink      @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@unique([drinkId, ingredientId])
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  favorites    Favorite[]
+  createdAt    DateTime   @default(now())
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  drinkId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drink     Drink    @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, drinkId])
+}
+
+enum DrinkStatus {
+  DRAFT
+  PUBLISHED
+}

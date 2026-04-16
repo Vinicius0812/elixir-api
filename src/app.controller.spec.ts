@@ -15,8 +15,11 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return the application health payload', () => {
+      expect(appController.getHealth()).toMatchObject({
+        name: 'elixir-api',
+        status: 'ok',
+      });
     });
   });
 });
