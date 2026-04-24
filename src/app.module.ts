@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { CategoriesModule } from './categories/categories.module';
 import { DrinksModule } from './drinks/drinks.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { DrinksModule } from './drinks/drinks.module';
     PrismaModule,
     CategoriesModule,
     DrinksModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
