@@ -11,6 +11,7 @@ import { RegisterDto } from './dto/register.dto';
 
 type AuthUser = {
   id: string;
+  name: string | null;
   email: string;
   createdAt: Date;
 };
@@ -35,6 +36,7 @@ export class AuthService {
 
     const user = await this.prisma.user.create({
       data: {
+        name: registerDto.name.trim(),
         email: registerDto.email.toLowerCase(),
         passwordHash: this.hashPassword(registerDto.password),
       },
@@ -58,10 +60,19 @@ export class AuthService {
   }
 
   async getProfileFromToken(token: string) {
+    const user = await this.getUserFromToken(token);
+
+    return {
+      user: this.serializeUser(user),
+    };
+  }
+
+  async getUserFromToken(token: string) {
     try {
       const payload = await this.jwtService.verifyAsync<{
         sub: string;
         email: string;
+        name?: string | null;
       }>(token);
 
       const user = await this.prisma.user.findUnique({
@@ -74,9 +85,7 @@ export class AuthService {
         throw new UnauthorizedException('User no longer exists');
       }
 
-      return {
-        user: this.serializeUser(user),
-      };
+      return user;
     } catch (error) {
       throw new UnauthorizedException('Invalid or expired token');
     }
@@ -89,6 +98,7 @@ export class AuthService {
       accessToken: this.jwtService.sign({
         sub: serializedUser.id,
         email: serializedUser.email,
+        name: serializedUser.name,
       }),
       user: serializedUser,
     };
@@ -97,6 +107,7 @@ export class AuthService {
   private serializeUser(user: AuthUser) {
     return {
       id: user.id,
+      name: user.name,
       email: user.email,
       createdAt: user.createdAt,
     };

@@ -56,6 +56,7 @@ model DrinkIngredient {
 
 model User {
   id           String     @id @default(cuid())
+  name         String?    @map("userName")
   email        String     @unique
   passwordHash String
   favorites    Favorite[]

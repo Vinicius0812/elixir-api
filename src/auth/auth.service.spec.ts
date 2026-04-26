@@ -45,16 +45,19 @@ describe('AuthService', () => {
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.create.mockResolvedValue({
       id: 'user-1',
+      name: 'Vinicius',
       email: 'teste@elixir.app',
       createdAt: new Date('2026-04-23T00:00:00.000Z'),
     });
 
     const result = await service.register({
+      name: 'Vinicius',
       email: 'teste@elixir.app',
       password: '12345678',
     });
 
     expect(result.accessToken).toBe('signed-token');
+    expect(result.user.name).toBe('Vinicius');
     expect(result.user.email).toBe('teste@elixir.app');
     expect(prisma.user.create).toHaveBeenCalled();
   });
@@ -67,6 +70,7 @@ describe('AuthService', () => {
 
     await expect(
       service.register({
+        name: 'Vinicius',
         email: 'teste@elixir.app',
         password: '12345678',
       }),
