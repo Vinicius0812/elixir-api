@@ -5,6 +5,8 @@ import type { StringValue } from 'ms';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AdminGuard } from './admin.guard';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Module({
   imports: [
@@ -14,16 +16,17 @@ import { AuthService } from './auth.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') ?? 'elixir-dev-secret',
+        secret: configService.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
           expiresIn:
-            (configService.get<string>('JWT_EXPIRES_IN') as StringValue) ?? '7d',
+            (configService.get<string>('JWT_EXPIRES_IN') as StringValue) ??
+            '7d',
         },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
-  exports: [AuthService],
+  providers: [AuthService, AdminGuard, JwtAuthGuard],
+  exports: [AuthService, AdminGuard, JwtAuthGuard],
 })
 export class AuthModule {}

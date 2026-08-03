@@ -20,8 +20,15 @@ npm install
 
 ```env
 DATABASE_URL="postgresql://usuario:senha@localhost:5432/elixir"
+DIRECT_URL="postgresql://usuario:senha@localhost:5432/elixir"
+JWT_SECRET="gere-um-segredo-aleatorio-com-pelo-menos-32-caracteres"
+JWT_EXPIRES_IN="1h"
+ADMIN_EMAILS="admin@exemplo.com"
+CORS_ORIGINS="http://localhost:8081"
 PORT=3000
 ```
+
+`ADMIN_EMAILS` aceita uma lista separada por vírgulas. Somente essas contas podem criar ou alterar categorias. Em aplicativos nativos o CORS não é utilizado; para clientes web, informe explicitamente as origens permitidas.
 
 3. Aplique as migrations:
 

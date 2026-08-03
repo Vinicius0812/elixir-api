@@ -23,7 +23,10 @@ export class FavoritesController {
     @Headers('authorization') authorization: string | undefined,
     @Param('drinkId') drinkId: string,
   ) {
-    return this.favoritesService.create(this.extractToken(authorization), drinkId);
+    return this.favoritesService.create(
+      this.extractToken(authorization),
+      drinkId,
+    );
   }
 
   @Delete(':drinkId')
@@ -31,7 +34,10 @@ export class FavoritesController {
     @Headers('authorization') authorization: string | undefined,
     @Param('drinkId') drinkId: string,
   ) {
-    return this.favoritesService.remove(this.extractToken(authorization), drinkId);
+    return this.favoritesService.remove(
+      this.extractToken(authorization),
+      drinkId,
+    );
   }
 
   private extractToken(authorization?: string) {
