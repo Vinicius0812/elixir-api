@@ -61,6 +61,8 @@ npm run start:dev
 - `PATCH /categories/:id` atualiza categorias
 - `GET /drinks` lista drinks publicados com paginação e filtros
 - `GET /drinks/:slug` retorna uma receita publicada
+- `GET /ingredients` lista ingredientes usados em receitas publicadas
+- `POST /recommendations` recomenda receitas para uma seleção temporária de ingredientes
 - `GET /admin/drinks` lista todas as receitas para administradores
 - `POST /admin/drinks` cria uma receita e seus ingredientes
 - `PATCH /admin/drinks/:id` atualiza uma receita e seus ingredientes
@@ -69,6 +71,25 @@ npm run start:dev
 Filtros disponíveis em `GET /drinks`: `page`, `limit`, `search`, `category` e `alcoholic`. A resposta usa o formato `{ items, meta }`.
 
 As rotas administrativas exigem JWT de uma conta com `role=ADMIN`. Novas receitas começam como `DRAFT`, podem ser publicadas como `PUBLISHED` e removidas do catálogo como `ARCHIVED`.
+
+## Recomendações por ingredientes
+
+Envie IDs retornados por `GET /ingredients`:
+
+```json
+{
+  "ingredientIds": ["ingredient-id-1", "ingredient-id-2"]
+}
+```
+
+`POST /recommendations` não exige autenticação e não persiste a seleção. A
+resposta separa `items`, com cobertura igual ou superior a 60%, de
+`nearMatches`, com até três opções abaixo desse limite. Cada item inclui o
+drink, o percentual, os ingredientes encontrados e os ingredientes faltantes.
+
+Água, gelo e açúcar são considerados automaticamente disponíveis. Os IDs
+repetidos são eliminados e IDs que deixaram de existir são retornados em
+`meta.ignoredIngredientIds`.
 
 ## Papel da API
 
@@ -82,4 +103,5 @@ As rotas administrativas exigem JWT de uma conta com `role=ADMIN`. Novas receita
 ```bash
 npm run build
 npm test -- --runInBand
+npm run test:e2e -- --runInBand
 ```

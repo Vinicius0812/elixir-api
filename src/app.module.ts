@@ -10,6 +10,7 @@ import { DrinksModule } from './drinks/drinks.module';
 import { AuthModule } from './auth/auth.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { validateEnvironment } from './config/environment';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { validateEnvironment } from './config/environment';
     DrinksModule,
     AuthModule,
     FavoritesModule,
+    RecommendationsModule,
   ],
   controllers: [AppController],
   providers: [
