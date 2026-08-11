@@ -38,6 +38,13 @@ describe('AppController (e2e)', () => {
       });
   });
 
+  it('/admin/drinks (POST) rejects anonymous access', () => {
+    return request(app.getHttpServer())
+      .post('/admin/drinks')
+      .send({})
+      .expect(401);
+  });
+
   afterEach(async () => {
     await app.close();
   });

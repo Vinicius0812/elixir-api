@@ -1,7 +1,7 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 
@@ -48,6 +48,7 @@ describe('AuthService', () => {
       id: 'user-1',
       name: 'Vinicius',
       email: 'teste@elixir.app',
+      role: UserRole.USER,
       createdAt: new Date('2026-04-23T00:00:00.000Z'),
     });
 
@@ -60,6 +61,7 @@ describe('AuthService', () => {
     expect(result.accessToken).toBe('signed-token');
     expect(result.user.name).toBe('Vinicius');
     expect(result.user.email).toBe('teste@elixir.app');
+    expect(result.user.role).toBe(UserRole.USER);
     expect(prisma.user.create).toHaveBeenCalled();
   });
 

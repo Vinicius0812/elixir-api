@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +15,7 @@ type AuthUser = {
   id: string;
   name: string | null;
   email: string;
+  role: UserRole;
   createdAt: Date;
 };
 
@@ -105,6 +106,7 @@ export class AuthService {
         sub: serializedUser.id,
         email: serializedUser.email,
         name: serializedUser.name,
+        role: serializedUser.role,
       }),
       user: serializedUser,
     };
@@ -115,6 +117,7 @@ export class AuthService {
       id: user.id,
       name: user.name,
       email: user.email,
+      role: user.role,
       createdAt: user.createdAt,
     };
   }

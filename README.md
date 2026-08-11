@@ -23,12 +23,11 @@ DATABASE_URL="postgresql://usuario:senha@localhost:5432/elixir"
 DIRECT_URL="postgresql://usuario:senha@localhost:5432/elixir"
 JWT_SECRET="gere-um-segredo-aleatorio-com-pelo-menos-32-caracteres"
 JWT_EXPIRES_IN="1h"
-ADMIN_EMAILS="admin@exemplo.com"
 CORS_ORIGINS="http://localhost:8081"
 PORT=3000
 ```
 
-`ADMIN_EMAILS` aceita uma lista separada por vírgulas. Somente essas contas podem criar ou alterar categorias. Em aplicativos nativos o CORS não é utilizado; para clientes web, informe explicitamente as origens permitidas.
+Em aplicativos nativos o CORS não é utilizado; para clientes web, informe explicitamente as origens permitidas.
 
 3. Aplique as migrations:
 
@@ -36,7 +35,19 @@ PORT=3000
 npx prisma migrate deploy
 ```
 
-4. Inicie a API:
+4. Promova a primeira conta administrativa depois que o usuário estiver cadastrado:
+
+```bash
+npm run admin:promote -- admin@exemplo.com
+```
+
+Se a conta ainda não existir, crie-a diretamente com uma senha temporária forte:
+
+```bash
+npm run admin:create -- admin@exemplo.com "Nome do administrador"
+```
+
+5. Inicie a API:
 
 ```bash
 npm run start:dev
@@ -48,7 +59,16 @@ npm run start:dev
 - `GET /categories` lista categorias
 - `POST /categories` cria categorias
 - `PATCH /categories/:id` atualiza categorias
-- `GET /drinks` lista drinks publicados com categoria e ingredientes
+- `GET /drinks` lista drinks publicados com paginação e filtros
+- `GET /drinks/:slug` retorna uma receita publicada
+- `GET /admin/drinks` lista todas as receitas para administradores
+- `POST /admin/drinks` cria uma receita e seus ingredientes
+- `PATCH /admin/drinks/:id` atualiza uma receita e seus ingredientes
+- `DELETE /admin/drinks/:id` arquiva uma receita sem apagá-la
+
+Filtros disponíveis em `GET /drinks`: `page`, `limit`, `search`, `category` e `alcoholic`. A resposta usa o formato `{ items, meta }`.
+
+As rotas administrativas exigem JWT de uma conta com `role=ADMIN`. Novas receitas começam como `DRAFT`, podem ser publicadas como `PUBLISHED` e removidas do catálogo como `ARCHIVED`.
 
 ## Papel da API
 

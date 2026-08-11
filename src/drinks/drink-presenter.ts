@@ -1,3 +1,5 @@
+import { DrinkStatus } from '@prisma/client';
+
 export function serializeDrink(drink: {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export function serializeDrink(drink: {
   instructions: string;
   imageUrl: string | null;
   isAlcoholic: boolean;
+  status: DrinkStatus;
   category: {
     id: string;
     name: string;
@@ -31,6 +34,7 @@ export function serializeDrink(drink: {
     instructions: drink.instructions,
     imageUrl: drink.imageUrl,
     isAlcoholic: drink.isAlcoholic,
+    status: drink.status,
     category: {
       id: drink.category.id,
       name: drink.category.name,

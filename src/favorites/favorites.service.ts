@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { DrinkStatus, Prisma } from '@prisma/client';
 import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { serializeDrink } from '../drinks/drink-presenter';
@@ -20,6 +20,9 @@ export class FavoritesService {
     const favorites = await this.prisma.favorite.findMany({
       where: {
         userId: user.id,
+        drink: {
+          status: DrinkStatus.PUBLISHED,
+        },
       },
       include: {
         drink: {
@@ -53,8 +56,11 @@ export class FavoritesService {
   async create(token: string, drinkId: string) {
     const user = await this.authService.getUserFromToken(token);
 
-    const drink = await this.prisma.drink.findUnique({
-      where: { id: drinkId },
+    const drink = await this.prisma.drink.findFirst({
+      where: {
+        id: drinkId,
+        status: DrinkStatus.PUBLISHED,
+      },
     });
 
     if (!drink) {
