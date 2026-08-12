@@ -1,13 +1,15 @@
+import { IngredientRole } from '@prisma/client';
 import {
   isAssumedBasicIngredient,
   normalizeIngredientName,
+  RecommendationIngredient,
   rankRecommendations,
 } from './recommendation-rules';
 
 const candidate = (
   id: string,
   name: string,
-  ingredients: Array<{ id: string; name: string }>,
+  ingredients: RecommendationIngredient[],
 ) => ({
   drink: { id, name },
   ingredients,
@@ -94,5 +96,58 @@ describe('recommendation rules', () => {
       'long',
       'short',
     ]);
+  });
+
+  it('discounts substitutions and ignores optional or garnish gaps', () => {
+    const result = rankRecommendations(
+      [
+        candidate('substitute', 'Com substituição', [
+          {
+            id: 'prosecco',
+            name: 'Prosecco',
+            role: IngredientRole.ESSENTIAL,
+            substitutions: [
+              {
+                substituteIngredient: {
+                  id: 'sparkling-wine',
+                  name: 'Espumante Brut',
+                },
+                compatibilityPercent: 90,
+                note: 'Prefira um espumante seco.',
+              },
+            ],
+          },
+          {
+            id: 'orange',
+            name: 'Rodela de Laranja',
+            role: IngredientRole.GARNISH,
+          },
+          {
+            id: 'bitter',
+            name: 'Bitter',
+            role: IngredientRole.OPTIONAL,
+          },
+        ]),
+      ],
+      new Set(['sparkling-wine']),
+    );
+
+    expect(result.items[0].match).toMatchObject({
+      coveragePercent: 90,
+      consideredCount: 1,
+      matchedCount: 1,
+      substitutionCount: 1,
+      isComplete: true,
+      optionalMissingIngredients: [{ id: 'bitter' }],
+      garnishIngredients: [{ id: 'orange' }],
+    });
+    expect(result.items[0].match.matchedIngredients[0]).toMatchObject({
+      id: 'prosecco',
+      matchType: 'substitution',
+      substitutedWith: {
+        id: 'sparkling-wine',
+        compatibilityPercent: 90,
+      },
+    });
   });
 });

@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AdminGuard } from './admin.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { EmailService } from './email.service';
 
 @Module({
   imports: [
@@ -20,13 +21,13 @@ import { JwtAuthGuard } from './jwt-auth.guard';
         signOptions: {
           expiresIn:
             (configService.get<string>('JWT_EXPIRES_IN') as StringValue) ??
-            '7d',
+            '15m',
         },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AdminGuard, JwtAuthGuard],
+  providers: [AuthService, EmailService, AdminGuard, JwtAuthGuard],
   exports: [AuthService, AdminGuard, JwtAuthGuard],
 })
 export class AuthModule {}

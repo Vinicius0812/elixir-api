@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { DrinkStatus } from '@prisma/client';
+import { DrinkStatus, IngredientRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DrinksService } from './drinks.service';
 
@@ -23,6 +23,7 @@ const publishedDrink = {
       amount: { toString: () => '50' },
       unit: 'ml',
       sortOrder: 0,
+      role: IngredientRole.ESSENTIAL,
       ingredient: {
         id: 'ingredient-1',
         name: 'Tequila',
@@ -175,6 +176,7 @@ describe('DrinksService', () => {
         amount: '50',
         unit: 'ml',
         sortOrder: 0,
+        role: IngredientRole.ESSENTIAL,
       },
     });
   });

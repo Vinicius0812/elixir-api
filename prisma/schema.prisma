@@ -16,55 +16,192 @@ model Category {
 }
 
 model Drink {
-  id           String            @id @default(cuid())
+  id           String               @id @default(cuid())
   name         String
-  slug         String            @unique
+  slug         String               @unique
   description  String?
   instructions String
   imageUrl     String?
-  isAlcoholic  Boolean           @default(true)
-  status       DrinkStatus       @default(DRAFT)
+  isAlcoholic  Boolean              @default(true)
+  status       DrinkStatus          @default(DRAFT)
   categoryId   String
-  category     Category          @relation(fields: [categoryId], references: [id])
+  category     Category             @relation(fields: [categoryId], references: [id])
   ingredients  DrinkIngredient[]
   favorites    Favorite[]
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  preparations PreparationSession[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
   @@index([status, name])
   @@index([categoryId, status])
 }
 
 model Ingredient {
-  id          String            @id @default(cuid())
-  name        String            @unique
-  description String?
-  drinks      DrinkIngredient[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id                String                   @id @default(cuid())
+  name              String                   @unique
+  slug              String                   @unique
+  description       String?
+  aliases           IngredientAlias[]
+  drinks            DrinkIngredient[]
+  substitutions     IngredientSubstitution[] @relation("SubstitutionTarget")
+  substituteFor     IngredientSubstitution[] @relation("SubstitutionOption")
+  pantryItems       UserIngredient[]
+  shoppingListItems ShoppingListItem[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+}
+
+model IngredientAlias {
+  id             String     @id @default(cuid())
+  ingredientId   String
+  ingredient     Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  name           String
+  normalizedName String     @unique
+  createdAt      DateTime   @default(now())
+
+  @@index([ingredientId])
+}
+
+model IngredientSubstitution {
+  id                     String     @id @default(cuid())
+  ingredientId           String
+  substituteIngredientId String
+  compatibilityPercent   Int        @default(80)
+  note                   String?
+  ingredient             Ingredient @relation("SubstitutionTarget", fields: [ingredientId], references: [id], onDelete: Cascade)
+  substituteIngredient   Ingredient @relation("SubstitutionOption", fields: [substituteIngredientId], references: [id], onDelete: Cascade)
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
+
+  @@unique([ingredientId, substituteIngredientId])
+  @@index([substituteIngredientId])
 }
 
 model DrinkIngredient {
-  id           String     @id @default(cuid())
+  id           String         @id @default(cuid())
   drinkId      String
   ingredientId String
   amount       Decimal?
   unit         String?
-  sortOrder    Int        @default(0)
-  drink        Drink      @relation(fields: [drinkId], references: [id], onDelete: Cascade)
-  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  sortOrder    Int            @default(0)
+  role         IngredientRole @default(ESSENTIAL)
+  drink        Drink          @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient     @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
 
   @@unique([drinkId, ingredientId])
 }
 
 model User {
+  id                String               @id @default(cuid())
+  name              String?              @map("userName")
+  email             String               @unique
+  passwordHash      String
+  role              UserRole             @default(USER)
+  emailVerifiedAt   DateTime?
+  favorites         Favorite[]
+  refreshTokens     RefreshToken[]
+  accountTokens     AccountToken[]
+  pantryItems       UserIngredient[]
+  shoppingListItems ShoppingListItem[]
+  groupMemberships  PantryGroupMember[]
+  ownedGroups       PantryGroup[]        @relation("PantryGroupOwner")
+  preparations      PreparationSession[]
+  createdAt         DateTime             @default(now())
+}
+
+model PreparationSession {
+  id          String    @id @default(cuid())
+  userId      String
+  drinkId     String
+  rating      Int?
+  notes       String?
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drink       Drink     @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([drinkId, completedAt])
+}
+
+model UserIngredient {
   id           String     @id @default(cuid())
-  name         String?    @map("userName")
-  email        String     @unique
-  passwordHash String
-  role         UserRole   @default(USER)
-  favorites    Favorite[]
+  userId       String
+  ingredientId String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([userId, ingredientId])
+  @@index([ingredientId])
+}
+
+model ShoppingListItem {
+  id           String     @id @default(cuid())
+  userId       String
+  ingredientId String
+  checked      Boolean    @default(false)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([userId, ingredientId])
+  @@index([ingredientId])
+}
+
+model PantryGroup {
+  id         String              @id @default(cuid())
+  name       String
+  inviteCode String              @unique
+  ownerId    String
+  owner      User                @relation("PantryGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members    PantryGroupMember[]
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([ownerId])
+}
+
+model PantryGroupMember {
+  id        String          @id @default(cuid())
+  groupId   String
+  userId    String
+  role      PantryGroupRole @default(MEMBER)
+  group     PantryGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model AccountToken {
+  id         String           @id @default(cuid())
+  tokenHash  String           @unique
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       AccountTokenType
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, type, consumedAt])
+  @@index([expiresAt])
 }
 
 model Favorite {
@@ -87,4 +224,20 @@ enum DrinkStatus {
 enum UserRole {
   USER
   ADMIN
+}
+
+enum AccountTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum IngredientRole {
+  ESSENTIAL
+  OPTIONAL
+  GARNISH
+}
+
+enum PantryGroupRole {
+  OWNER
+  MEMBER
 }

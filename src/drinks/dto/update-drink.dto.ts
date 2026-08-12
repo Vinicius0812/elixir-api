@@ -34,7 +34,7 @@ export class UpdateDrinkDto {
   @IsString()
   @MaxLength(100)
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-    message: 'slug must contain only lowercase letters, numbers, and hyphens',
+    message: 'o slug deve conter apenas letras minúsculas, números e hífens',
   })
   @Transform(({ value }) =>
     typeof value === 'string' && value.trim() ? value.trim() : undefined,

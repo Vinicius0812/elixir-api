@@ -5,17 +5,25 @@ import {
   Headers,
   Param,
   Post,
+  Query,
   UnauthorizedException,
 } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
+import { ListFavoritesQueryDto } from './dto/list-favorites-query.dto';
 
 @Controller('favorites')
 export class FavoritesController {
   constructor(private readonly favoritesService: FavoritesService) {}
 
   @Get()
-  findAll(@Headers('authorization') authorization?: string) {
-    return this.favoritesService.findAll(this.extractToken(authorization));
+  findAll(
+    @Headers('authorization') authorization: string | undefined,
+    @Query() query: ListFavoritesQueryDto,
+  ) {
+    return this.favoritesService.findAll(
+      this.extractToken(authorization),
+      query,
+    );
   }
 
   @Post(':drinkId')
@@ -44,7 +52,7 @@ export class FavoritesController {
     const token = authorization?.replace(/^Bearer\s+/i, '').trim();
 
     if (!token) {
-      throw new UnauthorizedException('Missing bearer token');
+      throw new UnauthorizedException('Sessão não informada');
     }
 
     return token;

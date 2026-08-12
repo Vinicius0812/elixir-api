@@ -1,4 +1,4 @@
-import { DrinkStatus } from '@prisma/client';
+import { DrinkStatus, IngredientRole } from '@prisma/client';
 
 export function serializeDrink(drink: {
   id: string;
@@ -18,6 +18,7 @@ export function serializeDrink(drink: {
     amount: { toString(): string } | null;
     unit: string | null;
     sortOrder: number;
+    role: IngredientRole;
     ingredient: {
       id: string;
       name: string;
@@ -46,6 +47,7 @@ export function serializeDrink(drink: {
       amount: item.amount ? item.amount.toString() : null,
       unit: item.unit,
       sortOrder: item.sortOrder,
+      role: item.role,
     })),
     createdAt: drink.createdAt,
     updatedAt: drink.updatedAt,

@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 function parseAllowedOrigins(value?: string) {
   return (value ?? '')
@@ -29,4 +30,22 @@ export function configureApp(app: NestExpressApplication) {
       transform: true,
     }),
   );
+
+  if (configService.get<boolean>('ENABLE_API_DOCS')) {
+    const openApiConfig = new DocumentBuilder()
+      .setTitle('Elixir API')
+      .setDescription(
+        'Catálogo, autenticação, favoritos, recomendações e administração do Elixir.',
+      )
+      .setVersion('2.0')
+      .addBearerAuth()
+      .build();
+    const openApiDocument = SwaggerModule.createDocument(app, openApiConfig);
+    SwaggerModule.setup('docs', app, openApiDocument, {
+      jsonDocumentUrl: 'docs/openapi.json',
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+  }
 }

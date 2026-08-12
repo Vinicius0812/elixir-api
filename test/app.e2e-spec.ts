@@ -67,6 +67,48 @@ describe('AppController (e2e)', () => {
       .expect(401);
   });
 
+  it('private pantry and preparation routes reject anonymous access', async () => {
+    await request(app.getHttpServer()).get('/pantry').expect(401);
+    await request(app.getHttpServer())
+      .post('/preparations')
+      .send({ drinkId: 'drink-1' })
+      .expect(401);
+  });
+
+  it('/health/live and /metrics expose operational signals', async () => {
+    await request(app.getHttpServer())
+      .get('/health/live')
+      .expect(200)
+      .expect((response) => {
+        expect(response.body).toMatchObject({ status: 'ok' });
+        expect(response.headers['x-request-id']).toEqual(expect.any(String));
+      });
+
+    await request(app.getHttpServer())
+      .get('/metrics')
+      .expect(200)
+      .expect('Content-Type', /text\/plain/)
+      .expect((response) => {
+        expect(response.text).toContain('elixir_http_request_duration_seconds');
+      });
+  });
+
+  it('/docs/openapi.json exposes the generated OpenAPI document', () => {
+    return request(app.getHttpServer())
+      .get('/docs/openapi.json')
+      .expect(200)
+      .expect((response) => {
+        const body = response.body as {
+          info: { title: string; version: string };
+          paths: Record<string, unknown>;
+        };
+        expect(body).toMatchObject({
+          info: { title: 'Elixir API', version: '2.0' },
+        });
+        expect(body.paths).toHaveProperty('/recommendations');
+      });
+  });
+
   it('/ingredients (GET) exposes the public ingredient catalog', () => {
     return request(app.getHttpServer())
       .get('/ingredients')

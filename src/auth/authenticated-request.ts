@@ -6,6 +6,7 @@ export type AuthenticatedUser = {
   name: string | null;
   email: string;
   role: UserRole;
+  emailVerifiedAt: Date | null;
   createdAt: Date;
 };
 

@@ -13,7 +13,15 @@ const recommendationDrinkInclude = {
   category: true,
   ingredients: {
     include: {
-      ingredient: true,
+      ingredient: {
+        include: {
+          substitutions: {
+            include: {
+              substituteIngredient: true,
+            },
+          },
+        },
+      },
     },
     orderBy: {
       sortOrder: 'asc' as const,
@@ -39,6 +47,15 @@ export class RecommendationsService {
       select: {
         id: true,
         name: true,
+        slug: true,
+        aliases: {
+          select: {
+            name: true,
+          },
+          orderBy: {
+            name: 'asc',
+          },
+        },
       },
       orderBy: {
         name: 'asc',
@@ -81,7 +98,19 @@ export class RecommendationsService {
     const ranked = rankRecommendations(
       drinks.map((drink) => ({
         drink: serializeDrink(drink),
-        ingredients: drink.ingredients.map((item) => item.ingredient),
+        ingredients: drink.ingredients.map((item) => ({
+          id: item.ingredient.id,
+          name: item.ingredient.name,
+          role: item.role,
+          substitutions: item.ingredient.substitutions.map((substitution) => ({
+            compatibilityPercent: substitution.compatibilityPercent,
+            note: substitution.note,
+            substituteIngredient: {
+              id: substitution.substituteIngredient.id,
+              name: substitution.substituteIngredient.name,
+            },
+          })),
+        })),
       })),
       selectedIngredientIds,
     );
@@ -93,6 +122,7 @@ export class RecommendationsService {
         ignoredIngredientIds,
         thresholdPercent: RECOMMENDATION_THRESHOLD_PERCENT,
         assumedBasicIngredients: [...ASSUMED_BASIC_INGREDIENTS],
+        rankingVersion: 2,
       },
     };
   }

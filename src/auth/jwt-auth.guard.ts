@@ -17,7 +17,7 @@ export class JwtAuthGuard implements CanActivate {
     const token = authorization?.replace(/^Bearer\s+/i, '').trim();
 
     if (!token) {
-      throw new UnauthorizedException('Missing bearer token');
+      throw new UnauthorizedException('Sessão não informada');
     }
 
     request.user = await this.authService.getUserFromToken(token);

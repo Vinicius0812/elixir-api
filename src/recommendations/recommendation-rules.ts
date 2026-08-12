@@ -1,3 +1,5 @@
+import { IngredientRole } from '@prisma/client';
+
 export const RECOMMENDATION_THRESHOLD_PERCENT = 60;
 export const RECOMMENDATION_LIMIT = 20;
 export const NEAR_MATCH_LIMIT = 3;
@@ -20,14 +22,36 @@ export function isAssumedBasicIngredient(name: string) {
   return assumedBasicNames.has(normalizeIngredientName(name));
 }
 
+export type RecommendationSubstitution = {
+  substituteIngredient: {
+    id: string;
+    name: string;
+  };
+  compatibilityPercent: number;
+  note: string | null;
+};
+
 export type RecommendationIngredient = {
   id: string;
   name: string;
+  role?: IngredientRole;
+  substitutions?: RecommendationSubstitution[];
 };
 
 export type RecommendationCandidate<TDrink> = {
   drink: TDrink;
   ingredients: RecommendationIngredient[];
+};
+
+type MatchedIngredient = RecommendationIngredient & {
+  assumedBasic: boolean;
+  matchType: 'direct' | 'assumed' | 'substitution';
+  substitutedWith?: {
+    id: string;
+    name: string;
+    compatibilityPercent: number;
+    note: string | null;
+  };
 };
 
 export type RankedRecommendation<TDrink> = {
@@ -36,13 +60,66 @@ export type RankedRecommendation<TDrink> = {
     coveragePercent: number;
     matchedCount: number;
     consideredCount: number;
+    directMatchCount: number;
+    substitutionCount: number;
     isComplete: boolean;
-    matchedIngredients: Array<
-      RecommendationIngredient & { assumedBasic: boolean }
-    >;
+    matchedIngredients: MatchedIngredient[];
     missingIngredients: RecommendationIngredient[];
+    optionalMissingIngredients: RecommendationIngredient[];
+    garnishIngredients: RecommendationIngredient[];
   };
 };
+
+function matchIngredient(
+  ingredient: RecommendationIngredient,
+  selectedIngredientIds: Set<string>,
+) {
+  if (selectedIngredientIds.has(ingredient.id)) {
+    return {
+      score: 1,
+      value: {
+        ...ingredient,
+        assumedBasic: false,
+        matchType: 'direct' as const,
+      },
+    };
+  }
+
+  if (isAssumedBasicIngredient(ingredient.name)) {
+    return {
+      score: 1,
+      value: {
+        ...ingredient,
+        assumedBasic: true,
+        matchType: 'assumed' as const,
+      },
+    };
+  }
+
+  const substitution = [...(ingredient.substitutions ?? [])]
+    .filter((item) => selectedIngredientIds.has(item.substituteIngredient.id))
+    .sort(
+      (left, right) => right.compatibilityPercent - left.compatibilityPercent,
+    )[0];
+
+  if (!substitution) {
+    return null;
+  }
+
+  return {
+    score: substitution.compatibilityPercent / 100,
+    value: {
+      ...ingredient,
+      assumedBasic: false,
+      matchType: 'substitution' as const,
+      substitutedWith: {
+        ...substitution.substituteIngredient,
+        compatibilityPercent: substitution.compatibilityPercent,
+        note: substitution.note,
+      },
+    },
+  };
+}
 
 export function rankRecommendations<TDrink extends { name: string }>(
   candidates: RecommendationCandidate<TDrink>[],
@@ -51,35 +128,68 @@ export function rankRecommendations<TDrink extends { name: string }>(
   const ranked = candidates
     .filter((candidate) => candidate.ingredients.length > 0)
     .map<RankedRecommendation<TDrink>>((candidate) => {
-      const matchedIngredients: RankedRecommendation<TDrink>['match']['matchedIngredients'] =
-        [];
+      const matchedIngredients: MatchedIngredient[] = [];
       const missingIngredients: RecommendationIngredient[] = [];
+      const optionalMissingIngredients: RecommendationIngredient[] = [];
+      const garnishIngredients: RecommendationIngredient[] = [];
+      let matchScore = 0;
+      let directMatchCount = 0;
+      let substitutionCount = 0;
+
+      const essentialIngredients = candidate.ingredients.filter(
+        (ingredient) =>
+          (ingredient.role ?? IngredientRole.ESSENTIAL) ===
+          IngredientRole.ESSENTIAL,
+      );
 
       for (const ingredient of candidate.ingredients) {
-        const assumedBasic = isAssumedBasicIngredient(ingredient.name);
+        const role = ingredient.role ?? IngredientRole.ESSENTIAL;
+        const match = matchIngredient(ingredient, selectedIngredientIds);
 
-        if (assumedBasic || selectedIngredientIds.has(ingredient.id)) {
-          matchedIngredients.push({ ...ingredient, assumedBasic });
+        if (role === IngredientRole.GARNISH) {
+          garnishIngredients.push(ingredient);
+          continue;
+        }
+
+        if (match) {
+          matchedIngredients.push(match.value);
+          if (role === IngredientRole.ESSENTIAL) {
+            matchScore += match.score;
+            if (match.value.matchType === 'direct') {
+              directMatchCount += 1;
+            }
+            if (match.value.matchType === 'substitution') {
+              substitutionCount += 1;
+            }
+          }
+          continue;
+        }
+
+        if (role === IngredientRole.OPTIONAL) {
+          optionalMissingIngredients.push(ingredient);
         } else {
           missingIngredients.push(ingredient);
         }
       }
 
-      const consideredCount = candidate.ingredients.length;
-      const matchedCount = matchedIngredients.length;
-      const coveragePercent = Math.round(
-        (matchedCount / consideredCount) * 100,
-      );
+      const consideredCount = essentialIngredients.length;
+      const coveragePercent = consideredCount
+        ? Math.round((matchScore / consideredCount) * 100)
+        : 100;
 
       return {
         drink: candidate.drink,
         match: {
           coveragePercent,
-          matchedCount,
+          matchedCount: consideredCount - missingIngredients.length,
           consideredCount,
+          directMatchCount,
+          substitutionCount,
           isComplete: missingIngredients.length === 0,
           matchedIngredients,
           missingIngredients,
+          optionalMissingIngredients,
+          garnishIngredients,
         },
       };
     })
@@ -88,8 +198,8 @@ export function rankRecommendations<TDrink extends { name: string }>(
         return right.match.coveragePercent - left.match.coveragePercent;
       }
 
-      if (right.match.matchedCount !== left.match.matchedCount) {
-        return right.match.matchedCount - left.match.matchedCount;
+      if (right.match.directMatchCount !== left.match.directMatchCount) {
+        return right.match.directMatchCount - left.match.directMatchCount;
       }
 
       if (

@@ -1,4 +1,4 @@
-import { DrinkStatus } from '@prisma/client';
+import { DrinkStatus, IngredientRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecommendationsService } from './recommendations.service';
 
@@ -22,13 +22,15 @@ const publishedDrink = {
       amount: { toString: () => '50' },
       unit: 'ml',
       sortOrder: 0,
-      ingredient: { id: 'gin', name: 'Gin' },
+      role: IngredientRole.ESSENTIAL,
+      ingredient: { id: 'gin', name: 'Gin', substitutions: [] },
     },
     {
       amount: { toString: () => '10' },
       unit: 'g',
       sortOrder: 1,
-      ingredient: { id: 'sugar', name: 'Açúcar' },
+      role: IngredientRole.ESSENTIAL,
+      ingredient: { id: 'sugar', name: 'Açúcar', substitutions: [] },
     },
   ],
   createdAt: new Date('2026-08-10T00:00:00.000Z'),
@@ -90,6 +92,7 @@ describe('RecommendationsService', () => {
       selectedCount: 1,
       ignoredIngredientIds: ['removed-ingredient'],
       thresholdPercent: 60,
+      rankingVersion: 2,
     });
     expect(prisma.drink.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

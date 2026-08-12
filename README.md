@@ -1,107 +1,89 @@
 # Elixir API
 
-API do projeto Elixir construída com NestJS e Prisma para sustentar o catálogo de coquetelaria.
+API NestJS, Prisma e PostgreSQL que sustenta catálogo, autenticação, recomendações, bancada, grupos e histórico do Elixir.
 
-## Stack
-
-- NestJS 11
-- Prisma + PostgreSQL
-- ValidationPipe com class-validator
-
-## Como rodar
-
-1. Instale as dependências:
+## Configuração
 
 ```bash
-npm install
+npm ci
+Copy-Item .env.example .env
 ```
 
-2. Configure o arquivo `.env`:
+Variáveis principais:
 
 ```env
-DATABASE_URL="postgresql://usuario:senha@localhost:5432/elixir"
-DIRECT_URL="postgresql://usuario:senha@localhost:5432/elixir"
-JWT_SECRET="gere-um-segredo-aleatorio-com-pelo-menos-32-caracteres"
-JWT_EXPIRES_IN="1h"
+DATABASE_URL="postgresql://usuario:senha@host:5432/elixir"
+DIRECT_URL="postgresql://usuario:senha@host:5432/elixir"
+JWT_SECRET="segredo-aleatorio-com-32-ou-mais-caracteres"
+JWT_EXPIRES_IN="15m"
+REFRESH_TOKEN_TTL_DAYS=30
+APP_PUBLIC_URL="elixir://app"
+EMAIL_DELIVERY_MODE="log"
 CORS_ORIGINS="http://localhost:8081"
+ENABLE_API_DOCS=true
 PORT=3000
 ```
 
-Em aplicativos nativos o CORS não é utilizado; para clientes web, informe explicitamente as origens permitidas.
+Em produção:
 
-3. Aplique as migrations:
+- use `EMAIL_DELIVERY_MODE=resend`, `RESEND_API_KEY` e `EMAIL_FROM`;
+- configure `METRICS_TOKEN` com 32+ caracteres;
+- mantenha `ENABLE_API_DOCS=false`, salvo necessidade operacional;
+- use conexões TLS e segredos gerados por CSPRNG.
+
+## Banco e catálogo
 
 ```bash
+npx prisma generate
 npx prisma migrate deploy
+npm run db:seed
 ```
 
-4. Promova a primeira conta administrativa depois que o usuário estiver cadastrado:
+O seed é idempotente. Atualmente publica 21 drinks em 8 categorias, 51 ingredientes canônicos, 25 aliases e 12 relações de substituição. Executá-lo novamente atualiza os registros sem duplicá-los.
 
-```bash
-npm run admin:promote -- admin@exemplo.com
-```
-
-Se a conta ainda não existir, crie-a diretamente com uma senha temporária forte:
-
-```bash
-npm run admin:create -- admin@exemplo.com "Nome do administrador"
-```
-
-5. Inicie a API:
+## Executar e validar
 
 ```bash
 npm run start:dev
+npm run lint
+npm test -- --runInBand
+npm run test:e2e -- --runInBand
+npm run build
+npm audit --omit=dev --audit-level=high
 ```
 
 ## Endpoints principais
 
-- `GET /` retorna o health check da aplicação
-- `GET /categories` lista categorias
-- `POST /categories` cria categorias
-- `PATCH /categories/:id` atualiza categorias
-- `GET /drinks` lista drinks publicados com paginação e filtros
-- `GET /drinks/:slug` retorna uma receita publicada
-- `GET /ingredients` lista ingredientes usados em receitas publicadas
-- `POST /recommendations` recomenda receitas para uma seleção temporária de ingredientes
-- `GET /admin/drinks` lista todas as receitas para administradores
-- `POST /admin/drinks` cria uma receita e seus ingredientes
-- `PATCH /admin/drinks/:id` atualiza uma receita e seus ingredientes
-- `DELETE /admin/drinks/:id` arquiva uma receita sem apagá-la
+- `GET /drinks`, `GET /drinks/:slug`, `GET /categories`
+- `GET /ingredients`, `POST /recommendations`
+- `POST /auth/register`, `/login`, `/refresh`, `/logout`
+- `POST /auth/email/request-verification`, `/email/verify`
+- `POST /auth/password/forgot`, `/password/reset`
+- `GET|PUT /pantry`
+- `GET|POST|PATCH|DELETE /shopping-list`
+- `GET|POST /groups`, `POST /groups/join`
+- `GET /groups/:id/recommendations`
+- `GET|POST|PATCH /preparations`
+- `GET|POST|PATCH|DELETE /favorites`
+- `/admin/*` para contas `ADMIN`
 
-Filtros disponíveis em `GET /drinks`: `page`, `limit`, `search`, `category` e `alcoholic`. A resposta usa o formato `{ items, meta }`.
+Com `ENABLE_API_DOCS=true`, a especificação fica em `/docs` e `/docs/openapi.json`.
 
-As rotas administrativas exigem JWT de uma conta com `role=ADMIN`. Novas receitas começam como `DRAFT`, podem ser publicadas como `PUBLISHED` e removidas do catálogo como `ARCHIVED`.
+## Operação
 
-## Recomendações por ingredientes
+- `GET /health/live`: processo disponível;
+- `GET /health/ready`: conexão com PostgreSQL disponível;
+- `GET /metrics`: métricas Prometheus; envie `x-metrics-token` quando configurado;
+- todas as respostas recebem `x-request-id` e cada requisição gera log JSON estruturado.
 
-Envie IDs retornados por `GET /ingredients`:
+## Segurança
 
-```json
-{
-  "ingredientIds": ["ingredient-id-1", "ingredient-id-2"]
-}
-```
+- senhas usam scrypt com salt individual;
+- refresh tokens e tokens de conta são opacos e armazenados somente como SHA-256;
+- refresh tokens são rotacionados e revogados no logout ou troca de senha;
+- respostas de recuperação/verificação evitam enumeração de contas;
+- rotas sensíveis têm rate limit, validação com whitelist e autorização por usuário/grupo;
+- Helmet, limite de body e CORS explícito são aplicados globalmente;
+- métricas podem exigir segredo e documentação fica desabilitada por padrão em produção.
 
-`POST /recommendations` não exige autenticação e não persiste a seleção. A
-resposta separa `items`, com cobertura igual ou superior a 60%, de
-`nearMatches`, com até três opções abaixo desse limite. Cada item inclui o
-drink, o percentual, os ingredientes encontrados e os ingredientes faltantes.
-
-Água, gelo e açúcar são considerados automaticamente disponíveis. Os IDs
-repetidos são eliminados e IDs que deixaram de existir são retornados em
-`meta.ignoredIngredientIds`.
-
-## Papel da API
-
-- Persistir categorias, drinks, ingredientes e favoritos
-- Expor um catálogo pronto para o app mobile consumir
-- Validar payloads de entrada
-- Permitir integração com Expo por meio de CORS habilitado
-
-## Validação local
-
-```bash
-npm run build
-npm test -- --runInBand
-npm run test:e2e -- --runInBand
-```
+Consulte [SECURITY.md](SECURITY.md) antes de publicar mudanças de autenticação ou infraestrutura.

@@ -22,7 +22,7 @@ export class CategoriesService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException('Category name or slug already exists');
+        throw new ConflictException('O nome ou slug da categoria já existe');
       }
 
       throw error;
@@ -48,14 +48,14 @@ export class CategoriesService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException('Category name or slug already exists');
+        throw new ConflictException('O nome ou slug da categoria já existe');
       }
 
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2025'
       ) {
-        throw new NotFoundException('Category not found');
+        throw new NotFoundException('Categoria não encontrada');
       }
 
       throw error;

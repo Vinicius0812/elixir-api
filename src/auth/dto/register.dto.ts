@@ -6,9 +6,10 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-
-const STRONG_PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
+import {
+  STRONG_PASSWORD_MESSAGE,
+  STRONG_PASSWORD_REGEX,
+} from './password-validation';
 
 export class RegisterDto {
   @IsString()
@@ -28,8 +29,7 @@ export class RegisterDto {
   @MinLength(8)
   @MaxLength(128)
   @Matches(STRONG_PASSWORD_REGEX, {
-    message:
-      'password must contain uppercase, lowercase, number, and special character',
+    message: STRONG_PASSWORD_MESSAGE,
   })
   password: string;
 }

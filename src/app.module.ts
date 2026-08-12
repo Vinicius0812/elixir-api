@@ -11,6 +11,9 @@ import { AuthModule } from './auth/auth.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { validateEnvironment } from './config/environment';
 import { RecommendationsModule } from './recommendations/recommendations.module';
+import { ObservabilityModule } from './observability/observability.module';
+import { PantryModule } from './pantry/pantry.module';
+import { PreparationsModule } from './preparations/preparations.module';
 
 @Module({
   imports: [
@@ -30,6 +33,9 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     AuthModule,
     FavoritesModule,
     RecommendationsModule,
+    ObservabilityModule,
+    PantryModule,
+    PreparationsModule,
   ],
   controllers: [AppController],
   providers: [

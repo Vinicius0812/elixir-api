@@ -7,6 +7,7 @@ import { DrinkStatus, Prisma } from '@prisma/client';
 import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { serializeDrink } from '../drinks/drink-presenter';
+import { ListFavoritesQueryDto } from './dto/list-favorites-query.dto';
 
 @Injectable()
 export class FavoritesService {
@@ -15,34 +16,42 @@ export class FavoritesService {
     private readonly authService: AuthService,
   ) {}
 
-  async findAll(token: string) {
+  async findAll(token: string, query: ListFavoritesQueryDto) {
     const user = await this.authService.getUserFromToken(token);
-    const favorites = await this.prisma.favorite.findMany({
-      where: {
-        userId: user.id,
-        drink: {
-          status: DrinkStatus.PUBLISHED,
-        },
+    const where = {
+      userId: user.id,
+      drink: {
+        status: DrinkStatus.PUBLISHED,
       },
-      include: {
-        drink: {
-          include: {
-            category: true,
-            ingredients: {
-              include: {
-                ingredient: true,
-              },
-              orderBy: {
-                sortOrder: 'asc',
+    };
+    const [total, favorites] = await this.prisma.$transaction([
+      this.prisma.favorite.count({ where }),
+      this.prisma.favorite.findMany({
+        where: {
+          ...where,
+        },
+        include: {
+          drink: {
+            include: {
+              category: true,
+              ingredients: {
+                include: {
+                  ingredient: true,
+                },
+                orderBy: {
+                  sortOrder: 'asc',
+                },
               },
             },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+      }),
+    ]);
 
     return {
       items: favorites.map((favorite) => ({
@@ -50,6 +59,12 @@ export class FavoritesService {
         createdAt: favorite.createdAt,
         drink: serializeDrink(favorite.drink),
       })),
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
     };
   }
 
@@ -64,7 +79,7 @@ export class FavoritesService {
     });
 
     if (!drink) {
-      throw new NotFoundException('Drink not found');
+      throw new NotFoundException('Drink não encontrado');
     }
 
     try {
@@ -79,7 +94,7 @@ export class FavoritesService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException('Drink already favorited');
+        throw new ConflictException('Este drink já está nos favoritos');
       }
 
       throw error;
@@ -103,7 +118,7 @@ export class FavoritesService {
     });
 
     if (!favorite) {
-      throw new NotFoundException('Favorite not found');
+      throw new NotFoundException('Favorito não encontrado');
     }
 
     await this.prisma.favorite.delete({

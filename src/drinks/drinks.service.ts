@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DrinkStatus, Prisma } from '@prisma/client';
+import { DrinkStatus, IngredientRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { serializeDrink } from './drink-presenter';
 import { AdminListDrinksQueryDto } from './dto/admin-list-drinks-query.dto';
@@ -49,7 +49,7 @@ export class DrinksService {
     });
 
     if (!drink) {
-      throw new NotFoundException('Drink not found');
+      throw new NotFoundException('Drink não encontrado');
     }
 
     return serializeDrink(drink);
@@ -87,7 +87,7 @@ export class DrinksService {
         });
 
         if (!createdDrink) {
-          throw new NotFoundException('Drink not found after creation');
+          throw new NotFoundException('Drink não encontrado após o cadastro');
         }
 
         return serializeDrink(createdDrink);
@@ -109,7 +109,7 @@ export class DrinksService {
         });
 
         if (!existingDrink) {
-          throw new NotFoundException('Drink not found');
+          throw new NotFoundException('Drink não encontrado');
         }
 
         if (updateDrinkDto.categoryId) {
@@ -165,7 +165,9 @@ export class DrinksService {
         });
 
         if (!updatedDrink) {
-          throw new NotFoundException('Drink not found after update');
+          throw new NotFoundException(
+            'Drink não encontrado após a atualização',
+          );
         }
 
         return serializeDrink(updatedDrink);
@@ -284,7 +286,7 @@ export class DrinksService {
     });
 
     if (!category) {
-      throw new BadRequestException('Category not found');
+      throw new BadRequestException('Categoria não encontrada');
     }
   }
 
@@ -309,7 +311,7 @@ export class DrinksService {
       });
 
       ingredient ??= await transaction.ingredient.create({
-        data: { name: input.name },
+        data: { name: input.name, slug: this.createSlug(input.name) },
         select: { id: true },
       });
 
@@ -320,6 +322,7 @@ export class DrinksService {
           amount: input.amount?.replace(',', '.') ?? null,
           unit: input.unit ?? null,
           sortOrder: input.sortOrder ?? index,
+          role: input.role ?? IngredientRole.ESSENTIAL,
         },
       });
     }
@@ -332,7 +335,7 @@ export class DrinksService {
 
     if (new Set(normalizedNames).size !== normalizedNames.length) {
       throw new BadRequestException(
-        'A drink cannot contain the same ingredient more than once',
+        'Um drink não pode repetir o mesmo ingrediente',
       );
     }
   }
@@ -358,11 +361,11 @@ export class DrinksService {
 
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {
-        throw new ConflictException('Drink slug or ingredient already exists');
+        throw new ConflictException('O slug do drink ou ingrediente já existe');
       }
 
       if (error.code === 'P2025') {
-        throw new NotFoundException('Drink not found');
+        throw new NotFoundException('Drink não encontrado');
       }
     }
 

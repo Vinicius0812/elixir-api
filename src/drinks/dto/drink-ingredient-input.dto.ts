@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
+import { IngredientRole } from '@prisma/client';
 import {
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -20,7 +22,7 @@ export class DrinkIngredientInputDto {
   @IsOptional()
   @IsString()
   @Matches(/^\d+(?:[.,]\d{1,3})?$/, {
-    message: 'amount must be a positive number with up to 3 decimals',
+    message: 'a quantidade deve ser positiva e ter no máximo 3 casas decimais',
   })
   @Transform(({ value }) =>
     typeof value === 'string' && value.trim() ? value.trim() : undefined,
@@ -34,6 +36,10 @@ export class DrinkIngredientInputDto {
     typeof value === 'string' && value.trim() ? value.trim() : undefined,
   )
   unit?: string;
+
+  @IsOptional()
+  @IsEnum(IngredientRole)
+  role?: IngredientRole;
 
   @IsOptional()
   @Type(() => Number)
