@@ -90,7 +90,7 @@ export class PantryController {
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreateGroupDto,
   ) {
-    return this.pantryService.createGroup(request.user.id, dto.name);
+    return this.pantryService.createGroup(request.user.id, dto);
   }
 
   @Post('groups/join')

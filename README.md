@@ -61,7 +61,7 @@ npm audit --omit=dev --audit-level=high
 - `POST /auth/password/forgot`, `/password/reset`
 - `GET|PUT /pantry`
 - `GET|POST|PATCH|DELETE /shopping-list`
-- `GET|POST /groups`, `POST /groups/join`
+- `GET|POST /groups`, `POST /groups/join` — eventos com data, local, convidados e observações
 - `GET /groups/:id/recommendations`
 - `GET|POST|PATCH /preparations`
 - `GET|POST|PATCH|DELETE /favorites`

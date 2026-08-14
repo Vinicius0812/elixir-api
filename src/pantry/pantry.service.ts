@@ -19,6 +19,14 @@ const ingredientSelect = {
 };
 const MAX_GROUP_MEMBERS = 50;
 
+type CreatePantryGroupInput = {
+  name: string;
+  eventAt: string;
+  location?: string;
+  description?: string;
+  expectedGuests?: number;
+};
+
 @Injectable()
 export class PantryService {
   constructor(
@@ -143,6 +151,10 @@ export class PantryService {
             id: true,
             name: true,
             inviteCode: true,
+            eventAt: true,
+            location: true,
+            description: true,
+            expectedGuests: true,
             createdAt: true,
             _count: { select: { members: true } },
           },
@@ -156,6 +168,10 @@ export class PantryService {
         id: membership.group.id,
         name: membership.group.name,
         inviteCode: membership.group.inviteCode,
+        eventAt: membership.group.eventAt,
+        location: membership.group.location,
+        description: membership.group.description,
+        expectedGuests: membership.group.expectedGuests,
         createdAt: membership.group.createdAt,
         role: membership.role,
         memberCount: membership.group._count.members,
@@ -163,7 +179,12 @@ export class PantryService {
     };
   }
 
-  async createGroup(userId: string, name: string) {
+  async createGroup(userId: string, input: CreatePantryGroupInput) {
+    const eventAt = new Date(input.eventAt);
+    if (Number.isNaN(eventAt.getTime()) || eventAt.getTime() <= Date.now()) {
+      throw new BadRequestException('A data do evento deve estar no futuro');
+    }
+
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const inviteCode = randomBytes(4).toString('hex').toUpperCase();
       const existing = await this.prisma.pantryGroup.findUnique({
@@ -176,7 +197,15 @@ export class PantryService {
 
       const group = await this.prisma.$transaction(async (transaction) => {
         const created = await transaction.pantryGroup.create({
-          data: { name, inviteCode, ownerId: userId },
+          data: {
+            name: input.name,
+            inviteCode,
+            eventAt,
+            location: input.location,
+            description: input.description,
+            expectedGuests: input.expectedGuests,
+            ownerId: userId,
+          },
         });
         await transaction.pantryGroupMember.create({
           data: {
@@ -188,7 +217,11 @@ export class PantryService {
         return created;
       });
 
-      return group;
+      return {
+        ...group,
+        role: PantryGroupRole.OWNER,
+        memberCount: 1,
+      };
     }
 
     throw new BadRequestException('Não foi possível gerar um convite único');

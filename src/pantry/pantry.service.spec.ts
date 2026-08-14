@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { PantryGroupRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecommendationsService } from '../recommendations/recommendations.service';
 import { PantryService } from './pantry.service';
@@ -81,6 +82,70 @@ describe('PantryService', () => {
     expect(prisma.shoppingListItem.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1' },
     });
+  });
+
+  it('creates an event group and adds its owner as the first member', async () => {
+    prisma.pantryGroup.findUnique.mockResolvedValue(null);
+    transaction.pantryGroup.create.mockResolvedValue({
+      id: 'group-1',
+      name: 'Aniversário',
+      inviteCode: 'A1B2C3D4',
+      eventAt: new Date('2099-08-20T22:00:00.000Z'),
+      location: 'Salão principal',
+      description: 'Levar gelo',
+      expectedGuests: 24,
+      ownerId: 'user-1',
+    });
+
+    const result = await service.createGroup('user-1', {
+      name: 'Aniversário',
+      eventAt: '2099-08-20T22:00:00.000Z',
+      location: 'Salão principal',
+      description: 'Levar gelo',
+      expectedGuests: 24,
+    });
+
+    const [createInput] = transaction.pantryGroup.create.mock.calls[0] as [
+      {
+        data: {
+          name: string;
+          eventAt: Date;
+          location?: string;
+          description?: string;
+          expectedGuests?: number;
+          ownerId: string;
+        };
+      },
+    ];
+    expect(createInput.data.name).toBe('Aniversário');
+    expect(createInput.data.eventAt).toEqual(
+      new Date('2099-08-20T22:00:00.000Z'),
+    );
+    expect(createInput.data.location).toBe('Salão principal');
+    expect(createInput.data.description).toBe('Levar gelo');
+    expect(createInput.data.expectedGuests).toBe(24);
+    expect(createInput.data.ownerId).toBe('user-1');
+    expect(transaction.pantryGroupMember.create).toHaveBeenCalledWith({
+      data: {
+        groupId: 'group-1',
+        userId: 'user-1',
+        role: PantryGroupRole.OWNER,
+      },
+    });
+    expect(result).toMatchObject({
+      id: 'group-1',
+      role: PantryGroupRole.OWNER,
+      memberCount: 1,
+    });
+  });
+
+  it('rejects a group event scheduled in the past', async () => {
+    await expect(
+      service.createGroup('user-1', {
+        name: 'Evento antigo',
+        eventAt: '2020-01-01T12:00:00.000Z',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('uses the union of member pantries for group recommendations', async () => {

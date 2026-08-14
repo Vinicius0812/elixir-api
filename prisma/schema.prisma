@@ -152,16 +152,21 @@ model ShoppingListItem {
 }
 
 model PantryGroup {
-  id         String              @id @default(cuid())
-  name       String
-  inviteCode String              @unique
-  ownerId    String
-  owner      User                @relation("PantryGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  members    PantryGroupMember[]
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
+  id             String              @id @default(cuid())
+  name           String
+  inviteCode     String              @unique
+  eventAt        DateTime?
+  location       String?
+  description    String?
+  expectedGuests Int?
+  ownerId        String
+  owner          User                @relation("PantryGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members        PantryGroupMember[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   @@index([ownerId])
+  @@index([eventAt])
 }
 
 model PantryGroupMember {
