@@ -21,7 +21,7 @@ const MAX_GROUP_MEMBERS = 50;
 
 type CreatePantryGroupInput = {
   name: string;
-  eventAt: string;
+  eventAt?: string;
   location?: string;
   description?: string;
   expectedGuests?: number;
@@ -180,9 +180,12 @@ export class PantryService {
   }
 
   async createGroup(userId: string, input: CreatePantryGroupInput) {
-    const eventAt = new Date(input.eventAt);
-    if (Number.isNaN(eventAt.getTime()) || eventAt.getTime() <= Date.now()) {
-      throw new BadRequestException('A data do evento deve estar no futuro');
+    let eventAt: Date | undefined;
+    if (input.eventAt) {
+      eventAt = new Date(input.eventAt);
+      if (Number.isNaN(eventAt.getTime()) || eventAt.getTime() <= Date.now()) {
+        throw new BadRequestException('A data do evento deve estar no futuro');
+      }
     }
 
     for (let attempt = 0; attempt < 5; attempt += 1) {

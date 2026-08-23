@@ -80,5 +80,26 @@ export function validateEnvironment(config: Record<string, unknown>) {
     throw new Error('Production requires METRICS_TOKEN');
   }
   nextConfig.METRICS_TOKEN = metricsToken;
+
+  const supabaseUrl = readString(config, 'SUPABASE_URL');
+  const supabaseServiceRoleKey = readString(
+    config,
+    'SUPABASE_SERVICE_ROLE_KEY',
+  );
+  if (Boolean(supabaseUrl) !== Boolean(supabaseServiceRoleKey)) {
+    throw new Error(
+      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured together',
+    );
+  }
+  if (
+    supabaseUrl &&
+    !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)
+  ) {
+    throw new Error('SUPABASE_URL must be a valid Supabase project URL');
+  }
+  nextConfig.SUPABASE_URL = supabaseUrl;
+  nextConfig.SUPABASE_SERVICE_ROLE_KEY = supabaseServiceRoleKey;
+  nextConfig.SUPABASE_STORAGE_BUCKET =
+    readString(config, 'SUPABASE_STORAGE_BUCKET') || 'drink-images';
   return nextConfig;
 }

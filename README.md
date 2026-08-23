@@ -22,6 +22,9 @@ EMAIL_DELIVERY_MODE="log"
 CORS_ORIGINS="http://localhost:8081"
 ENABLE_API_DOCS=true
 PORT=3000
+SUPABASE_URL="https://seu-projeto.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="sua-chave-service-role"
+SUPABASE_STORAGE_BUCKET="drink-images"
 ```
 
 Em produção:
@@ -55,6 +58,7 @@ npm audit --omit=dev --audit-level=high
 ## Endpoints principais
 
 - `GET /drinks`, `GET /drinks/:slug`, `GET /categories`
+- `POST /admin/uploads/drink-image` para upload autenticado de JPEG, PNG ou WebP (até 5 MB)
 - `GET /ingredients`, `POST /recommendations`
 - `POST /auth/register`, `/login`, `/refresh`, `/logout`
 - `POST /auth/email/request-verification`, `/email/verify`

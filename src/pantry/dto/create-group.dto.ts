@@ -26,8 +26,9 @@ export class CreateGroupDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : ''))
   name: string;
 
+  @IsOptional()
   @IsISO8601({ strict: true })
-  eventAt: string;
+  eventAt?: string;
 
   @IsOptional()
   @IsString()

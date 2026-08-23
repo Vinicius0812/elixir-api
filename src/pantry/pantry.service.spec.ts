@@ -139,6 +139,45 @@ describe('PantryService', () => {
     });
   });
 
+  it('creates a group using only its name', async () => {
+    prisma.pantryGroup.findUnique.mockResolvedValue(null);
+    transaction.pantryGroup.create.mockResolvedValue({
+      id: 'group-2',
+      name: 'Noite dos amigos',
+      inviteCode: 'D4C3B2A1',
+      eventAt: null,
+      location: null,
+      description: null,
+      expectedGuests: null,
+      ownerId: 'user-1',
+    });
+
+    await service.createGroup('user-1', { name: 'Noite dos amigos' });
+
+    const [createInput] = transaction.pantryGroup.create.mock.calls[0] as [
+      {
+        data: {
+          name: string;
+          inviteCode: string;
+          eventAt?: Date;
+          location?: string;
+          description?: string;
+          expectedGuests?: number;
+          ownerId: string;
+        };
+      },
+    ];
+    expect(createInput.data).toMatchObject({
+      name: 'Noite dos amigos',
+      ownerId: 'user-1',
+    });
+    expect(createInput.data.inviteCode).toMatch(/^[A-F0-9]{8}$/);
+    expect(createInput.data.eventAt).toBeUndefined();
+    expect(createInput.data.location).toBeUndefined();
+    expect(createInput.data.description).toBeUndefined();
+    expect(createInput.data.expectedGuests).toBeUndefined();
+  });
+
   it('rejects a group event scheduled in the past', async () => {
     await expect(
       service.createGroup('user-1', {
